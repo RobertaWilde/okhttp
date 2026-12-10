@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid76693",
+  "B": "/home/dev/feedback/uid76693",
+  "sha": "16445475fc5ca2e0bf53d1337735df8ea531a3d0",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "square",
+    "repo": "okhttp",
+    "sha": "16445475fc5ca2e0bf53d1337735df8ea531a3d0"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "okhttp",
+    "cloneUrl": "https://github.com/RobertaWilde/okhttp.git"
+  },
+  "at": "2026-12-10T04:11:21.762Z"
+}

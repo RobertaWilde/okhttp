@@ -1327,6 +1327,67 @@ public final class okhttp3/ResponseBody$Companion {
 	public static synthetic fun create$default (Lokhttp3/ResponseBody$Companion;[BLokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/ResponseBody;
 }
 
+public final class okhttp3/RotatingCertificatePinner {
+	public static final field Companion Lokhttp3/RotatingCertificatePinner$Companion;
+	public static final field MAX_PINS I
+	public final fun check (Ljava/lang/String;Ljava/util/List;)V
+	public final fun check (Ljava/lang/String;[Ljava/security/cert/Certificate;)V
+	public final fun findActivePins (Ljava/lang/String;J)Ljava/util/List;
+	public static synthetic fun findActivePins$default (Lokhttp3/RotatingCertificatePinner;Ljava/lang/String;JILjava/lang/Object;)Ljava/util/List;
+	public final fun getPins ()Ljava/util/Set;
+	public final fun rotateTo (Ljava/util/Set;)V
+}
+
+public final class okhttp3/RotatingCertificatePinner$Builder {
+	public fun <init> ()V
+	public final fun add (Ljava/lang/String;Ljava/lang/String;JJ)Lokhttp3/RotatingCertificatePinner$Builder;
+	public final fun add (Lokhttp3/RotatingCertificatePinner$Pin;)Lokhttp3/RotatingCertificatePinner$Builder;
+	public static synthetic fun add$default (Lokhttp3/RotatingCertificatePinner$Builder;Ljava/lang/String;Ljava/lang/String;JJILjava/lang/Object;)Lokhttp3/RotatingCertificatePinner$Builder;
+	public final fun build ()Lokhttp3/RotatingCertificatePinner;
+	public final fun clockMillis (Lkotlin/jvm/functions/Function0;)Lokhttp3/RotatingCertificatePinner$Builder;
+	public final fun maxPins (I)Lokhttp3/RotatingCertificatePinner$Builder;
+	public final fun rejectionListener (Lokhttp3/RotatingCertificatePinner$RejectionListener;)Lokhttp3/RotatingCertificatePinner$Builder;
+}
+
+public final class okhttp3/RotatingCertificatePinner$Companion {
+}
+
+public final class okhttp3/RotatingCertificatePinner$Pin {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JJ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExpiresAtMillis ()J
+	public final fun getHash ()Lokio/ByteString;
+	public final fun getHashAlgorithm ()Ljava/lang/String;
+	public final fun getNotBeforeMillis ()J
+	public final fun getPattern ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isActiveAt (J)Z
+	public final fun matchesCertificate (Ljava/security/cert/X509Certificate;)Z
+	public final fun matchesHostname (Ljava/lang/String;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class okhttp3/RotatingCertificatePinner$RejectionEvent {
+	public fun <init> (Ljava/lang/String;Lokhttp3/RotatingCertificatePinner$RejectionEvent$Reason;Ljava/util/List;Ljava/util/List;)V
+	public final fun getActivePins ()Ljava/util/List;
+	public final fun getHostname ()Ljava/lang/String;
+	public final fun getPeerCertificatePins ()Ljava/util/List;
+	public final fun getReason ()Lokhttp3/RotatingCertificatePinner$RejectionEvent$Reason;
+}
+
+public final class okhttp3/RotatingCertificatePinner$RejectionEvent$Reason : java/lang/Enum {
+	public static final field NO_X509_CERTIFICATES Lokhttp3/RotatingCertificatePinner$RejectionEvent$Reason;
+	public static final field PIN_MISMATCH Lokhttp3/RotatingCertificatePinner$RejectionEvent$Reason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lokhttp3/RotatingCertificatePinner$RejectionEvent$Reason;
+	public static fun values ()[Lokhttp3/RotatingCertificatePinner$RejectionEvent$Reason;
+}
+
+public abstract interface class okhttp3/RotatingCertificatePinner$RejectionListener {
+	public abstract fun onRejected (Lokhttp3/RotatingCertificatePinner$RejectionEvent;)V
+}
+
 public final class okhttp3/Route {
 	public final fun -deprecated_address ()Lokhttp3/Address;
 	public final fun -deprecated_proxy ()Ljava/net/Proxy;
