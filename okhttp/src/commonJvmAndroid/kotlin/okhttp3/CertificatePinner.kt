@@ -133,7 +133,7 @@ import okio.ByteString.Companion.toByteString
  * [static_certificates]: http://goo.gl/XDh6je
  */
 @Suppress("NAME_SHADOWING")
-class CertificatePinner internal constructor(
+open class CertificatePinner internal constructor(
   val pins: Set<Pin>,
   internal val certificateChainCleaner: CertificateChainCleaner? = null,
 ) {
@@ -146,7 +146,7 @@ class CertificatePinner internal constructor(
    *     for `hostname`.
    */
   @Throws(SSLPeerUnverifiedException::class)
-  fun check(
+  open fun check(
     hostname: String,
     peerCertificates: List<Certificate>,
   ) = check(hostname) {
@@ -154,7 +154,7 @@ class CertificatePinner internal constructor(
       .map { it as X509Certificate }
   }
 
-  internal fun check(
+  internal open fun check(
     hostname: String,
     cleanedPeerCertificatesFn: () -> List<X509Certificate>,
   ) {
@@ -225,10 +225,10 @@ class CertificatePinner internal constructor(
    * Returns list of matching certificates' pins for the hostname. Returns an empty list if the
    * hostname does not have pinned certificates.
    */
-  fun findMatchingPins(hostname: String): List<Pin> = pins.filterList { matchesHostname(hostname) }
+  open fun findMatchingPins(hostname: String): List<Pin> = pins.filterList { matchesHostname(hostname) }
 
   /** Returns a certificate pinner that uses `certificateChainCleaner`. */
-  internal fun withCertificateChainCleaner(certificateChainCleaner: CertificateChainCleaner): CertificatePinner =
+  internal open fun withCertificateChainCleaner(certificateChainCleaner: CertificateChainCleaner): CertificatePinner =
     if (this.certificateChainCleaner == certificateChainCleaner) {
       this
     } else {

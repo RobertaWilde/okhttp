@@ -147,13 +147,13 @@ public abstract interface class okhttp3/Callback {
 	public abstract fun onResponse (Lokhttp3/Call;Lokhttp3/Response;)V
 }
 
-public final class okhttp3/CertificatePinner {
+public class okhttp3/CertificatePinner {
 	public static final field Companion Lokhttp3/CertificatePinner$Companion;
 	public static final field DEFAULT Lokhttp3/CertificatePinner;
-	public final fun check (Ljava/lang/String;Ljava/util/List;)V
+	public fun check (Ljava/lang/String;Ljava/util/List;)V
 	public final fun check (Ljava/lang/String;[Ljava/security/cert/Certificate;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun findMatchingPins (Ljava/lang/String;)Ljava/util/List;
+	public fun findMatchingPins (Ljava/lang/String;)Ljava/util/List;
 	public final fun getPins ()Ljava/util/Set;
 	public fun hashCode ()I
 	public static final fun pin (Ljava/security/cert/Certificate;)Ljava/lang/String;
@@ -1099,6 +1099,95 @@ public final class okhttp3/OkHttpClient$Builder {
 public final class okhttp3/OkHttpClient$Companion {
 }
 
+public final class okhttp3/PinAlertAction : java/lang/Enum {
+	public static final field DEGRADED Lokhttp3/PinAlertAction;
+	public static final field REJECTED Lokhttp3/PinAlertAction;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lokhttp3/PinAlertAction;
+	public static fun values ()[Lokhttp3/PinAlertAction;
+}
+
+public abstract interface class okhttp3/PinAlertListener {
+	public static final field Companion Lokhttp3/PinAlertListener$Companion;
+	public static final field NO_OP Lokhttp3/PinAlertListener;
+	public abstract fun onPinMismatch (Lokhttp3/PinMismatchEvent;)V
+}
+
+public final class okhttp3/PinAlertListener$Companion {
+}
+
+public final class okhttp3/PinConfiguration {
+	public static final field Companion Lokhttp3/PinConfiguration$Companion;
+	public static final fun builder (J)Lokhttp3/PinConfiguration$Builder;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPins ()Ljava/util/Set;
+	public final fun getVersion ()J
+	public fun hashCode ()I
+	public final fun matchingPins (Ljava/lang/String;)Ljava/util/List;
+	public static final fun parse (Ljava/lang/String;)Lokhttp3/PinConfiguration;
+	public fun toString ()Ljava/lang/String;
+	public final fun toText ()Ljava/lang/String;
+}
+
+public final class okhttp3/PinConfiguration$Builder {
+	public fun <init> (J)V
+	public final fun add (Ljava/lang/String;Ljava/lang/String;)Lokhttp3/PinConfiguration$Builder;
+	public final fun add (Ljava/lang/String;Ljava/lang/String;Lokhttp3/PinRole;)Lokhttp3/PinConfiguration$Builder;
+	public final fun add (Ljava/lang/String;Ljava/lang/String;Lokhttp3/PinRole;J)Lokhttp3/PinConfiguration$Builder;
+	public final fun add (Ljava/lang/String;[Ljava/lang/String;)Lokhttp3/PinConfiguration$Builder;
+	public static synthetic fun add$default (Lokhttp3/PinConfiguration$Builder;Ljava/lang/String;Ljava/lang/String;Lokhttp3/PinRole;JILjava/lang/Object;)Lokhttp3/PinConfiguration$Builder;
+	public final fun build ()Lokhttp3/PinConfiguration;
+}
+
+public final class okhttp3/PinConfiguration$Companion {
+	public final fun builder (J)Lokhttp3/PinConfiguration$Builder;
+	public final fun parse (Ljava/lang/String;)Lokhttp3/PinConfiguration;
+}
+
+public abstract interface class okhttp3/PinConfigurationSource {
+	public abstract fun load ()Lokhttp3/PinConfiguration;
+}
+
+public final class okhttp3/PinFailurePolicy : java/lang/Enum {
+	public static final field DEGRADE_TO_SYSTEM_TRUST Lokhttp3/PinFailurePolicy;
+	public static final field STRICT Lokhttp3/PinFailurePolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lokhttp3/PinFailurePolicy;
+	public static fun values ()[Lokhttp3/PinFailurePolicy;
+}
+
+public final class okhttp3/PinMismatchEvent {
+	public fun <init> (Ljava/lang/String;JLokhttp3/PinFailurePolicy;Lokhttp3/PinAlertAction;Ljava/util/List;Ljava/util/List;JLjava/lang/String;)V
+	public final fun getAction ()Lokhttp3/PinAlertAction;
+	public final fun getConfigurationVersion ()J
+	public final fun getExpectedPins ()Ljava/util/List;
+	public final fun getHostname ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getOccurredAtMillis ()J
+	public final fun getPolicy ()Lokhttp3/PinFailurePolicy;
+	public final fun getPresentedPins ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class okhttp3/PinRole : java/lang/Enum {
+	public static final field ACTIVE Lokhttp3/PinRole;
+	public static final field ANCHOR Lokhttp3/PinRole;
+	public static final field LEGACY Lokhttp3/PinRole;
+	public static final field NEXT Lokhttp3/PinRole;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lokhttp3/PinRole;
+	public static fun values ()[Lokhttp3/PinRole;
+}
+
+public final class okhttp3/PinUpdateResult {
+	public fun <init> (JJLjava/util/List;Ljava/util/List;)V
+	public final fun getAddedPins ()Ljava/util/List;
+	public final fun getChanged ()Z
+	public final fun getNewVersion ()J
+	public final fun getPreviousVersion ()J
+	public final fun getRemovedPins ()Ljava/util/List;
+}
+
 public final class okhttp3/Protocol : java/lang/Enum {
 	public static final field Companion Lokhttp3/Protocol$Companion;
 	public static final field H2_PRIOR_KNOWLEDGE Lokhttp3/Protocol;
@@ -1329,6 +1418,49 @@ public final class okhttp3/ResponseBody$Companion {
 	public static synthetic fun create$default (Lokhttp3/ResponseBody$Companion;[BLokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/ResponseBody;
 }
 
+public final class okhttp3/RotatingCertificatePinner : okhttp3/CertificatePinner {
+	public static final field Companion Lokhttp3/RotatingCertificatePinner$Companion;
+	public static final fun builder ()Lokhttp3/RotatingCertificatePinner$Builder;
+	public final fun configuration ()Lokhttp3/PinConfiguration;
+	public fun findMatchingPins (Ljava/lang/String;)Ljava/util/List;
+	public final fun getPolicy ()Lokhttp3/PinFailurePolicy;
+	public final fun getUpdateCount ()J
+	public final fun getVersion ()J
+	public final fun update (Lokhttp3/PinConfiguration;)Lokhttp3/PinUpdateResult;
+	public final fun updateFrom (Lokhttp3/PinConfigurationSource;)Lokhttp3/PinUpdateResult;
+}
+
+public final class okhttp3/RotatingCertificatePinner$Builder {
+	public fun <init> ()V
+	public final fun add (Ljava/lang/String;Ljava/lang/String;)Lokhttp3/RotatingCertificatePinner$Builder;
+	public final fun add (Ljava/lang/String;Ljava/lang/String;Lokhttp3/PinRole;)Lokhttp3/RotatingCertificatePinner$Builder;
+	public final fun add (Ljava/lang/String;Ljava/lang/String;Lokhttp3/PinRole;J)Lokhttp3/RotatingCertificatePinner$Builder;
+	public final fun add (Ljava/lang/String;[Ljava/lang/String;)Lokhttp3/RotatingCertificatePinner$Builder;
+	public static synthetic fun add$default (Lokhttp3/RotatingCertificatePinner$Builder;Ljava/lang/String;Ljava/lang/String;Lokhttp3/PinRole;JILjava/lang/Object;)Lokhttp3/RotatingCertificatePinner$Builder;
+	public final fun alertListener (Lokhttp3/PinAlertListener;)Lokhttp3/RotatingCertificatePinner$Builder;
+	public final fun build ()Lokhttp3/RotatingCertificatePinner;
+	public final fun configuration (Lokhttp3/PinConfiguration;)Lokhttp3/RotatingCertificatePinner$Builder;
+	public final fun policy (Lokhttp3/PinFailurePolicy;)Lokhttp3/RotatingCertificatePinner$Builder;
+	public final fun version (J)Lokhttp3/RotatingCertificatePinner$Builder;
+}
+
+public final class okhttp3/RotatingCertificatePinner$Companion {
+	public final fun builder ()Lokhttp3/RotatingCertificatePinner$Builder;
+}
+
+public final class okhttp3/RotationPin {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lokhttp3/PinRole;J)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lokhttp3/PinRole;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanonicalPattern ()Ljava/lang/String;
+	public final fun getGeneration ()J
+	public final fun getPattern ()Ljava/lang/String;
+	public final fun getPin ()Ljava/lang/String;
+	public final fun getRole ()Lokhttp3/PinRole;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class okhttp3/Route {
 	public final fun -deprecated_address ()Lokhttp3/Address;
 	public final fun -deprecated_proxy ()Ljava/net/Proxy;
@@ -1395,12 +1527,5 @@ public abstract class okhttp3/WebSocketListener {
 	public fun onMessage (Lokhttp3/WebSocket;Ljava/lang/String;)V
 	public fun onMessage (Lokhttp3/WebSocket;Lokio/ByteString;)V
 	public fun onOpen (Lokhttp3/WebSocket;Lokhttp3/Response;)V
-}
-
-public final class okhttp3/android/AndroidDns : okhttp3/Dns {
-	public fun <init> (Landroid/net/DnsResolver;Landroid/net/Network;Lokhttp3/DnsCache;Z)V
-	public synthetic fun <init> (Landroid/net/DnsResolver;Landroid/net/Network;Lokhttp3/DnsCache;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun lookup (Ljava/lang/String;)Ljava/util/List;
-	public fun newCall (Lokhttp3/Dns$Request;)Lokhttp3/Dns$Call;
 }
 

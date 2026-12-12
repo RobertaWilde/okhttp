@@ -117,6 +117,60 @@ Use [CertificatePinner](https://lysine.dev/okhttp/5.x/okhttp/okhttp3/-certificat
       }
     ```
 
+### Pin Rotation and Remote Updates
+
+A single hard-coded pin breaks every client that cannot be updated when the server rotates its
+certificate. `RotatingCertificatePinner` extends `CertificatePinner` with versioned pin
+generations, atomic runtime updates, mismatch alerting, and an optional degradation policy. It is
+passed to `OkHttpClient.Builder.certificatePinner` like any other pinner.
+
+Before a rotation, install a configuration that overlaps generations: keep the current pin as
+`ACTIVE`, retain the previous pin as `LEGACY`, and pre-provision the next pin as `NEXT` (a
+long-lived CA or intermediate pin can be tagged `ANCHOR`). The cutover then matches every client
+configuration that received the overlap set, so consecutive rotations need no interruption.
+
+```kotlin
+val alerts = mutableListOf<PinMismatchEvent>()
+val pinner = RotatingCertificatePinner.builder()
+    .version(7)
+    .add("api.example.com", oldLeafPin, PinRole.LEGACY, generation = 6)
+    .add("api.example.com", currentLeafPin, PinRole.ACTIVE, generation = 7)
+    .add("api.example.com", nextLeafPin, PinRole.NEXT, generation = 8)
+    .add("**.example.com", caPin, PinRole.ANCHOR, generation = 1)
+    .alertListener { event -> monitoring.alert(event) }
+    .build()
+
+val client = OkHttpClient.Builder()
+    .certificatePinner(pinner)
+    .build()
+```
+
+The pin configuration is an immutable, versioned snapshot. A remote configuration channel (a
+configuration service, feature-flag SDK, or authenticated endpoint) delivers the same line-oriented
+format parsed by `PinConfiguration.parse`; `update` atomically swaps the snapshot, and every
+handshake reads one complete generation. Clients derived with `OkHttpClient.newBuilder` share the
+updates.
+
+```kotlin
+// On a background thread, whenever the remote configuration changes:
+val configuration = PinConfiguration.parse(remoteConfigBody)
+val result = pinner.update(configuration)
+// result.previousVersion / result.newVersion / addedPins / removedPins
+```
+
+When a pin does not match, the default `PinFailurePolicy.STRICT` preserves `CertificatePinner`
+behavior: the handshake fails with `SSLPeerUnverifiedException` after the alert listener receives a
+`PinMismatchEvent`. For an emergency rotation that would strand stale clients,
+`PinFailurePolicy.DEGRADE_TO_SYSTEM_TRUST` lets the connection proceed when the platform trust
+manager and hostname verifier already accepted the chain, and emits a `DEGRADED` alert so
+monitoring can push the new configuration or release a fix. Degradation trades pinning's
+man-in-the-middle defense for availability and must be paired with alerting and fast remote
+updates; overlap pins are the preferred rotation mechanism.
+
+The hot path adds one atomic snapshot read and delegates to the unchanged pin match, so handshake
+overhead stays within measurement noise of the baseline pinner (the repository's
+`CertificatePinRotationTest` enforces a 1.2x budget).
+
 ### Customizing Trusted Certificates ([.kt][CustomTrustKotlin], [.java][CustomTrustJava])
 
 The full code sample shows how to replace the host platform’s certificate authorities with your own set. As above, **do not use custom certificates without the blessing of your server’s TLS administrator!**
