@@ -222,7 +222,16 @@ class RetryAndFollowUpInterceptor : Interceptor {
       }
 
       HTTP_UNAUTHORIZED -> {
-        return chain.authenticator.authenticate(route, userResponse)
+        // If this response arrived on a connection coalesced from another host, the connection's
+        // route belongs to that other host. Don't offer it to the authenticator, which might
+        // otherwise select credentials for the wrong host.
+        val authRoute =
+          if (exchange != null && exchange.isCoalescedConnection) {
+            null
+          } else {
+            route
+          }
+        return chain.authenticator.authenticate(authRoute, userResponse)
       }
 
       HTTP_PERM_REDIRECT, HTTP_TEMP_REDIRECT, HTTP_MULT_CHOICE, HTTP_MOVED_PERM, HTTP_MOVED_TEMP, HTTP_SEE_OTHER -> {

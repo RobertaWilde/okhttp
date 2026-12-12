@@ -17,6 +17,7 @@ package okhttp3
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import assertk.fail
 import java.io.IOException
 import java.net.InetAddress
@@ -24,7 +25,10 @@ import java.net.InetSocketAddress
 import java.net.Proxy
 import java.security.cert.X509Certificate
 import java.util.Arrays
+import java.util.concurrent.Callable
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.HostnameVerifier
@@ -592,6 +596,162 @@ class ConnectionCoalescingTest {
   }
 
   private fun execute(url: HttpUrl) = client.newCall(Request(url = url)).execute()
+
+  /** Requests that carry credentials must not share a connection with another host. */
+  @Test
+  fun skipsCoalescingWhenRequestCarriesAuthorization() {
+    server.enqueue(MockResponse())
+    server.enqueue(MockResponse())
+    assert200Http2Response(execute(url), server.hostName)
+    val sanUrl = url.newBuilder().host("san.com").build()
+    val credential = Credentials.basic("user", "password")
+    val request =
+      Request
+        .Builder()
+        .url(sanUrl)
+        .header("Authorization", credential)
+        .build()
+    assert200Http2Response(client.newCall(request).execute(), "san.com")
+    assertThat(client.connectionPool.connectionCount()).isEqualTo(2)
+    val c0e0 = server.takeRequest()
+    assertThat(c0e0.connectionIndex).isEqualTo(0)
+    assertThat(c0e0.headers["Authorization"]).isNull()
+    val c1e0 = server.takeRequest()
+    assertThat(c1e0.connectionIndex).isEqualTo(1) // Dedicated connection for the credentials.
+    assertThat(c1e0.headers["Authorization"]).isEqualTo(credential)
+  }
+
+  /** Credentials for the connection's own host don't prevent reuse. */
+  @Test
+  fun reusesConnectionWhenAuthorizationMatchesHost() {
+    server.enqueue(MockResponse())
+    server.enqueue(MockResponse())
+    assert200Http2Response(execute(url), server.hostName)
+    val credential = Credentials.basic("user", "password")
+    val request =
+      Request
+        .Builder()
+        .url(url)
+        .header("Authorization", credential)
+        .build()
+    assert200Http2Response(client.newCall(request).execute(), server.hostName)
+    assertThat(client.connectionPool.connectionCount()).isEqualTo(1)
+    val c0e0 = server.takeRequest()
+    assertThat(c0e0.connectionIndex).isEqualTo(0)
+    val c0e1 = server.takeRequest()
+    assertThat(c0e1.connectionIndex).isEqualTo(0)
+    assertThat(c0e1.headers["Authorization"]).isEqualTo(credential)
+  }
+
+  /**
+   * When a 401 challenge arrives on a coalesced connection, the authenticator must not be
+   * offered the connection's route: that route belongs to another host and could be used to
+   * select the wrong host's credentials.
+   */
+  @Test
+  fun authenticatorNotOfferedWrongHostRouteOnCoalescedConnection() {
+    server.enqueue(MockResponse()) // Seed the connection pool.
+    server.enqueue(
+      MockResponse
+        .Builder()
+        .code(401)
+        .addHeader("WWW-Authenticate", "Basic realm=\"protected\"")
+        .build(),
+    )
+    server.enqueue(MockResponse()) // Authenticated follow-up.
+    assert200Http2Response(execute(url), server.hostName)
+
+    val offeredRoutes = CopyOnWriteArrayList<Route?>()
+    val authenticator =
+      Authenticator { route: Route?, response: Response ->
+        offeredRoutes += route
+        // Select credentials for the host that the route (or request) belongs to.
+        val host = route?.address?.url?.host ?: response.request.url.host
+        response.request
+          .newBuilder()
+          .header("Authorization", Credentials.basic(host, "password"))
+          .build()
+      }
+    client = client.newBuilder().authenticator(authenticator).build()
+
+    val sanUrl = url.newBuilder().host("san.com").build()
+    assert200Http2Response(execute(sanUrl), "san.com")
+
+    // The authenticator was not offered the coalesced connection's route (the wrong host).
+    assertThat(offeredRoutes.single()).isNull()
+
+    // The unauthenticated request rode the seeded connection; the credentialed follow-up didn't.
+    val c0e0 = server.takeRequest()
+    assertThat(c0e0.connectionIndex).isEqualTo(0)
+    val c0e1 = server.takeRequest()
+    assertThat(c0e1.connectionIndex).isEqualTo(0)
+    assertThat(c0e1.headers["Authorization"]).isNull()
+    val c1e0 = server.takeRequest()
+    assertThat(c1e0.connectionIndex).isEqualTo(1) // Dedicated connection for san.com's credentials.
+    assertThat(c1e0.headers["Authorization"]).isEqualTo(Credentials.basic("san.com", "password"))
+    assertThat(client.connectionPool.connectionCount()).isEqualTo(2)
+  }
+
+  /**
+   * Concurrent requests to coalescable hosts must never carry each other's credentials, and a
+   * single connection must never carry credentials for more than one host.
+   */
+  @Test
+  fun concurrentCredentialedRequestsNeverCrossHosts() {
+    val sanUrl = url.newBuilder().host("san.com").build()
+    val hosts = listOf(server.hostName, "san.com")
+    val urls = listOf(url, sanUrl)
+    val credentials = hosts.associateWith { Credentials.basic("user-of-$it", "password") }
+
+    server.enqueue(MockResponse()) // Seed the connection pool so coalescing is possible.
+    assert200Http2Response(execute(url), server.hostName)
+    server.takeRequest() // Discard the seed request.
+
+    val threads = 8
+    val requestsPerThread = 20
+    repeat(threads * requestsPerThread) { server.enqueue(MockResponse()) }
+
+    val executor = Executors.newFixedThreadPool(threads)
+    try {
+      val futures =
+        (0 until threads).map { threadIndex ->
+          executor.submit(
+            Callable {
+              repeat(requestsPerThread / 2) {
+                for (hostIndex in hosts.indices) {
+                  val index = (threadIndex + hostIndex) % hosts.size
+                  val host = hosts[index]
+                  val request =
+                    Request
+                      .Builder()
+                      .url(urls[index])
+                      .header("Authorization", credentials.getValue(host))
+                      .build()
+                  client.newCall(request).execute().use { response ->
+                    assertThat(response.code).isEqualTo(200)
+                  }
+                }
+              }
+            },
+          )
+        }
+      futures.forEach { it.get() }
+    } finally {
+      executor.shutdown()
+    }
+
+    val credentialsByConnection = mutableMapOf<Int, MutableSet<String>>()
+    repeat(threads * requestsPerThread) {
+      val recorded = server.takeRequest()
+      val host = recorded.url.host
+      // Every request carried exactly its own host's credentials.
+      assertThat(recorded.headers["Authorization"]).isEqualTo(credentials.getValue(host))
+      // No connection ever carried credentials for more than one host.
+      val seen = credentialsByConnection.getOrPut(recorded.connectionIndex) { mutableSetOf() }
+      seen += recorded.headers["Authorization"]!!
+      assertThat(seen.size).isEqualTo(1)
+    }
+  }
 
   private fun assert200Http2Response(
     response: Response,

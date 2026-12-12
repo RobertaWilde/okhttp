@@ -80,6 +80,10 @@ class RealConnectionPool internal constructor(
    * If [routes] is non-null these are the resolved routes (ie. IP addresses) for the connection.
    * This is used to coalesce related domains to the same HTTP/2 connection, such as `square.com`
    * and `square.ca`.
+   *
+   * If [requestCarriesCredentials] is true, only connections whose host exactly matches the
+   * address are eligible: credentials must never be sent on a connection coalesced from another
+   * host.
    */
   internal fun callAcquirePooledConnection(
     doExtensiveHealthChecks: Boolean,
@@ -87,6 +91,7 @@ class RealConnectionPool internal constructor(
     call: RealCall,
     routes: List<Route>?,
     requireMultiplexed: Boolean,
+    requestCarriesCredentials: Boolean = false,
   ): RealConnection? {
     for (connection in connections) {
       // In the first synchronized block, acquire the connection if it can satisfy this call.
@@ -97,7 +102,7 @@ class RealConnectionPool internal constructor(
               false
             }
 
-            !connection.isEligible(address, routes) -> {
+            !connection.isEligible(address, routes, requestCarriesCredentials) -> {
               false
             }
 

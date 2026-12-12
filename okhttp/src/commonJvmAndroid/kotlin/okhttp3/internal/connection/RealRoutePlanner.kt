@@ -53,6 +53,14 @@ class RealRoutePlanner internal constructor(
   request: Request,
 ) : RoutePlanner {
   private val doExtensiveHealthChecks = request.method != "GET"
+
+  /**
+   * True if the request carries an `Authorization` header. Such requests are never placed on a
+   * connection coalesced from another host, so credentials of different hosts never share a
+   * connection.
+   */
+  private val requestCarriesCredentials = request.header("Authorization") != null
+
   private var routeSelection: RouteSelector.Selection? = null
   private var routeSelector: RouteSelector? = null
   private var nextRouteToTry: Route? = null
@@ -193,6 +201,7 @@ class RealRoutePlanner internal constructor(
         call = call,
         routes = routes,
         requireMultiplexed = planToReplace != null && planToReplace.isReady,
+        requestCarriesCredentials = requestCarriesCredentials,
       ) ?: return null
 
     // If we coalesced our connection, remember the replaced connection's route. That way if the

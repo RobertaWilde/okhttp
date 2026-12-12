@@ -183,6 +183,7 @@ class RealConnection internal constructor(
   internal fun isEligible(
     address: Address,
     routes: List<Route>?,
+    requestCarriesCredentials: Boolean = false,
   ): Boolean {
     assertLockHeld()
 
@@ -200,6 +201,10 @@ class RealConnection internal constructor(
     ) {
       return true // This connection is a perfect match.
     }
+
+    // A request that carries credentials must not share a connection with another host. Require
+    // an exact host match so its credentials are never sent on a coalesced connection.
+    if (requestCarriesCredentials) return false
 
     // At this point we don't have a hostname match. But we still be able to carry the request if
     // our connection coalescing requirements are met. See also:
